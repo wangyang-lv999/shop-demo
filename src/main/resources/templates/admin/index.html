@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>后台管理 - 首页</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+        body { background:#f5f6fa; }
+        .sidebar { width:220px; background:#2c3e50; min-height:100vh; position:fixed; top:0; left:0; }
+        .sidebar .logo { padding:24px 20px; color:white; font-size:18px; font-weight:bold; border-bottom:1px solid rgba(255,255,255,.1); }
+        .sidebar nav a { display:block; padding:14px 20px; color:rgba(255,255,255,.8); text-decoration:none; font-size:14px; border-left:3px solid transparent; }
+        .sidebar nav a:hover, .sidebar nav a.active { background:rgba(255,255,255,.1); color:white; border-left-color:#3498db; }
+        .main { margin-left:220px; padding:24px; }
+        .topbar { background:white; padding:16px 24px; margin:-24px -24px 24px -24px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+        .topbar .admin-name { color:#555; font-size:14px; }
+        .topbar a { color:#e74c3c; font-size:14px; text-decoration:none; }
+        .stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-bottom:30px; }
+        .stat-card { background:white; border-radius:10px; padding:24px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+        .stat-card .num { font-size:36px; font-weight:bold; margin-bottom:8px; }
+        .stat-card .label { color:#999; font-size:14px; }
+        .stat-card.blue  .num { color:#3498db; }
+        .stat-card.green .num { color:#27ae60; }
+        .stat-card.red   .num { color:#e74c3c; }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="logo">🛒 Shop 后台</div>
+    <nav>
+        <a href="/admin/" class="active">📊 控制台</a>
+        <a href="/admin/user/list">👥 用户管理</a>
+        <a href="/admin/product/list">📦 商品管理</a>
+        <a href="/admin/order/list">🧾 订单管理</a>
+    </nav>
+</div>
+<div class="main">
+    <div class="topbar">
+        <span>控制台</span>
+        <span class="admin-name">
+            管理员：<strong th:text="${session.adminUser.nickname}"></strong>
+            &nbsp;|&nbsp;<a href="/admin/logout">退出</a>
+        </span>
+    </div>
+    <div class="stat-row">
+        <div class="stat-card blue">
+            <div class="num" th:text="${userCount}">0</div>
+            <div class="label">注册用户数</div>
+        </div>
+        <div class="stat-card green">
+            <div class="num" th:text="${productCount}">0</div>
+            <div class="label">商品总数</div>
+        </div>
+        <div class="stat-card red">
+            <div class="num" th:text="${orderCount}">0</div>
+            <div class="label">订单总数</div>
+        </div>
+    </div>
+    <p style="color:#999;font-size:14px;">欢迎使用 Shop 后台管理系统，请从左侧菜单选择功能。</p>
+</div>
+</body>
+</html>

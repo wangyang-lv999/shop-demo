@@ -1,0 +1,36 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: shop-demo
+  datasource:
+    url: jdbc:mysql://localhost:3306/shop_demo?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  thymeleaf:
+    cache: false      # 开发阶段关闭缓存，修改页面立即生效
+    encoding: UTF-8
+    mode: HTML
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.ylh.shop.entity
+  configuration:
+    map-underscore-to-camel-case: true    # 下划线转驼峰：user_id → userId
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL日志
+  global-config:
+    db-config:
+      table-prefix: sys_    # 表名前缀：实体类 User → 数据库表 sys_user
+      id-type: auto
+
+# 文件上传配置
+file:
+  upload:
+    base-path: D:/shop-upload/    # 文件存储根目录，按需修改
+    url-prefix: /files/           # 访问URL前缀

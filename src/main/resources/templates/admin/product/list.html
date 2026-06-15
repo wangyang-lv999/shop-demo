@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>商品管理</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+        body { background:#f5f6fa; }
+        .sidebar { width:220px; background:#2c3e50; min-height:100vh; position:fixed; top:0; left:0; }
+        .sidebar .logo { padding:24px 20px; color:white; font-size:18px; font-weight:bold; border-bottom:1px solid rgba(255,255,255,.1); }
+        .sidebar nav a { display:block; padding:14px 20px; color:rgba(255,255,255,.8); text-decoration:none; font-size:14px; border-left:3px solid transparent; }
+        .sidebar nav a:hover, .sidebar nav a.active { background:rgba(255,255,255,.1); color:white; border-left-color:#3498db; }
+        .main { margin-left:220px; padding:24px; }
+        .topbar { background:white; padding:16px 24px; margin:-24px -24px 24px -24px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+        .topbar a { color:#e74c3c; font-size:14px; text-decoration:none; }
+        .toolbar { margin-bottom:16px; }
+        .btn-add { padding:9px 20px; background:#27ae60; color:white; border:none; border-radius:6px; cursor:pointer; font-size:14px; text-decoration:none; display:inline-block; }
+        .msg { padding:10px 16px; border-radius:6px; margin-bottom:16px; font-size:14px; }
+        .msg-success { background:#f0f9f0; color:#27ae60; }
+        .msg-error   { background:#fef0f0; color:#e74c3c; }
+        table { width:100%; background:white; border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); border-collapse:collapse; }
+        th { background:#f8f9fa; padding:12px 16px; text-align:left; font-size:13px; color:#666; }
+        td { padding:12px 16px; border-top:1px solid #f0f0f0; font-size:14px; }
+        .cover { width:50px; height:50px; object-fit:cover; border-radius:6px; }
+        .tag { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; }
+        .tag-on  { background:#d4edda; color:#155724; }
+        .tag-off { background:#f8d7da; color:#721c24; }
+        .btn-sm { padding:5px 12px; border-radius:4px; font-size:13px; cursor:pointer; border:none; }
+        .btn-off { background:#fff3cd; color:#856404; }
+        .btn-on  { background:#d4edda; color:#155724; }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="logo">🛒 Shop 后台</div>
+    <nav>
+        <a href="/admin/">📊 控制台</a>
+        <a href="/admin/user/list">👥 用户管理</a>
+        <a href="/admin/product/list" class="active">📦 商品管理</a>
+        <a href="/admin/order/list">🧾 订单管理</a>
+    </nav>
+</div>
+<div class="main">
+    <div class="topbar">
+        <span>商品管理</span>
+        <a href="/admin/logout">退出</a>
+    </div>
+    <div class="msg msg-success" th:if="${success}" th:text="${success}"></div>
+    <div class="msg msg-error"   th:if="${error}"   th:text="${error}"></div>
+    <div class="toolbar">
+        <a href="/admin/product/add" class="btn-add">+ 新增商品</a>
+    </div>
+    <table>
+        <thead>
+        <tr><th>ID</th><th>封面</th><th>商品名称</th><th>价格</th><th>库存</th><th>状态</th><th>上架时间</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="p : ${products}"
+            th:with="firstCover=${p.coverImages != null and #strings.length(p.coverImages) > 2
+                          ? #strings.substringBefore(#strings.substringAfter(p.coverImages,'&quot;'),'&quot;')
+                          : '/images/default-product.png'}">
+            <td th:text="${p.productId}"></td>
+            <td><img class="cover" th:src="${firstCover}" th:alt="${p.productName}"></td>
+            <td th:text="${p.productName}"></td>
+            <td>¥<span th:text="${#numbers.formatDecimal(p.price,1,2)}"></span></td>
+            <td th:text="${p.stock}"></td>
+            <td>
+                <span class="tag tag-on"  th:if="${p.status == 1}">上架</span>
+                <span class="tag tag-off" th:if="${p.status == 0}">下架</span>
+            </td>
+            <td th:text="${#temporals.format(p.createTime,'yyyy-MM-dd')}"></td>
+            <td style="display:flex; gap:6px; align-items:center;">
+                <a th:href="@{/admin/product/edit/{id}(id=${p.productId})}"
+                   style="padding:5px 12px; background:#3498db; color:white; border-radius:4px;
+                              font-size:13px; text-decoration:none;">编辑</a>
+                <form th:action="@{/admin/product/toggle/{id}(id=${p.productId})}" method="post" style="display:inline;">
+                    <button type="submit"
+                            th:class="${p.status == 1 ? 'btn-sm btn-off' : 'btn-sm btn-on'}"
+                            th:text="${p.status == 1 ? '下架' : '上架'}"></button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

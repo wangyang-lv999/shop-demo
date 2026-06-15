@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<body>
+
+<!-- ⚠ fragment 必须套在最外层 div 上，把导航栏、弹窗、脚本全部包住，
+     这样 th:replace="~{fragments/nav :: navbar}" 引入时三者都会被插入页面。
+     如果 th:fragment 只加在 <nav> 标签上，弹窗和 JS 函数不在 <nav> 内，不会被包含进去。 -->
+<div th:fragment="navbar">
+
+    <nav style="background:#343a40; color:white; padding:0 30px; height:60px;
+            display:flex; align-items:center; justify-content:space-between;">
+
+        <div style="display:flex; align-items:center; gap:4px;">
+            <a href="/" style="color:white; text-decoration:none; font-size:20px;
+                           font-weight:bold; margin-right:20px;">🛒 在线商城</a>
+            <a href="/" style="color:white; text-decoration:none; padding:8px 12px; border-radius:4px;">首页</a>
+            <a href="/search" style="color:white; text-decoration:none; padding:8px 12px; border-radius:4px;">搜索商品</a>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:12px;">
+            <a href="/cart" style="color:white; text-decoration:none;
+                               position:relative; padding:8px 12px; border-radius:4px;">
+                🛒 购物车
+                <span id="cartCount"
+                      style="display:none; background:#e74c3c; color:white; border-radius:50%;
+                         padding:1px 6px; font-size:12px; position:absolute; top:2px; right:2px;">0</span>
+            </a>
+            <!-- 初始显示"登录 | 注册"，loadUserNav() 执行后替换为实际内容 -->
+            <div id="userNav">
+                <a href="javascript:showLoginModal()" style="color:white;">登录</a>
+                &nbsp;|&nbsp;
+                <a href="/register" style="color:white;">注册</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 登录弹窗 -->
+    <div id="loginModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+     background:rgba(0,0,0,.5); z-index:9999;">
+        <div style="width:420px; margin:130px auto; background:#fff; padding:35px;
+                border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.2);">
+            <h2 style="text-align:center; margin-bottom:24px; color:#2c3e50;">用户登录</h2>
+            <div id="loginError" style="display:none; color:#e74c3c; background:#fef0f0;
+             padding:10px; border-radius:4px; margin-bottom:16px;"></div>
+            <input type="text" id="loginUsername" placeholder="用户名"
+                   style="width:100%; padding:12px; margin-bottom:14px; border:1px solid #ddd;
+                      border-radius:6px; box-sizing:border-box; font-size:15px;">
+            <input type="password" id="loginPassword" placeholder="密码"
+                   style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #ddd;
+                      border-radius:6px; box-sizing:border-box; font-size:15px;">
+            <button onclick="doLogin()" style="width:100%; padding:13px; background:#3498db; color:#fff;
+                border:none; border-radius:6px; cursor:pointer; font-size:16px;">登 录</button>
+            <div style="text-align:center; margin-top:14px;">
+                <button onclick="closeLoginModal()" style="background:none; border:none; color:#999; cursor:pointer;">取消</button>
+                &nbsp;|&nbsp;<a href="/register" style="color:#3498db;">立即注册</a>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+        document.addEventListener('DOMContentLoaded', function () {
+            loadUserNav();
+            loadCartCount();
+        });
+
+        function loadUserNav() {
+            fetch('/api/user/current').then(r => r.json()).then(result => {
+                const nav = document.getElementById('userNav');
+                if (result.code === 200) {
+                    const u = result.data;
+                    nav.innerHTML =
+                        '<img src="' + (u.avatar || '/images/default-avatar.png') + '"' +
+                        '     style="width:32px;height:32px;border-radius:50%;vertical-align:middle;' +
+                        '            object-fit:cover;margin-right:8px;">' +
+                        '欢迎，<strong>' + u.nickname + '</strong>' +
+                        ' | <a href="/profile" style="color:white;">个人中心</a>' +
+                        ' | <a href="/order/list" style="color:white;">我的订单</a>' +
+                        ' | <a href="javascript:doLogout()" style="color:white;">退出</a>';
+                    loadCartCount();
+                } else {
+                    nav.innerHTML =
+                        '<a href="javascript:showLoginModal()" style="color:white;">登录</a>' +
+                        ' | <a href="/register" style="color:white;">注册</a>';
+                }
+            });
+        }
+
+        function loadCartCount() {
+            fetch('/api/cart/count').then(r => r.json()).then(result => {
+                if (result.code === 200 && result.data > 0) {
+                    const b = document.getElementById('cartCount');
+                    b.textContent = result.data;
+                    b.style.display = 'inline';
+                }
+            });
+        }
+
+        function showLoginModal() {
+            document.getElementById('loginModal').style.display = 'block';
+            document.getElementById('loginError').style.display = 'none';
+        }
+
+        function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+        function doLogin() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            if (!username || !password) { showLoginError('请输入用户名和密码'); return; }
+            fetch('/api/user/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            }).then(r => r.json()).then(result => {
+                if (result.code === 200) {
+                    closeLoginModal();
+                    loadUserNav();
+                    loadCartCount();
+                } else {
+                    showLoginError(result.msg);
+                }
+            });
+        }
+
+        function showLoginError(msg) {
+            const el = document.getElementById('loginError');
+            el.textContent = msg; el.style.display = 'block';
+        }
+
+        function doLogout() {
+            fetch('/api/user/logout', { method: 'POST' }).then(() => {
+                loadUserNav();
+                document.getElementById('cartCount').style.display = 'none';
+            });
+        }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLoginModal(); });
+    </script>
+
+</div><!-- end th:fragment="navbar" -->
+</body>
+</html>

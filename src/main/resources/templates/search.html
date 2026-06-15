@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'搜索：' + ${keyword} + ' - 在线商城'">搜索结果</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+        body { background:#f5f6fa; }
+        .search-bar { background:#343a40; padding:20px 30px; display:flex; align-items:center; }
+        .search-bar input { flex:1; max-width:500px; padding:10px 16px; border:none; border-radius:6px 0 0 6px; font-size:15px; outline:none; }
+        .search-bar button { padding:10px 20px; background:#3498db; color:white; border:none; border-radius:0 6px 6px 0; cursor:pointer; font-size:15px; }
+        .container { max-width:1200px; margin:30px auto; padding:0 20px; }
+        .result-info { color:#666; margin-bottom:20px; font-size:15px; }
+        .result-info strong { color:#2c3e50; }
+        .product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:20px; }
+        .product-card { background:white; border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); text-decoration:none; color:inherit; display:block; transition:transform .2s; }
+        .product-card:hover { transform:translateY(-4px); }
+        .product-img { width:100%; height:200px; object-fit:cover; background:#f8f9fa; }
+        .product-info { padding:12px; }
+        .product-name { font-size:14px; color:#333; height:42px; overflow:hidden; margin-bottom:8px; }
+        .product-price { font-size:20px; color:#e74c3c; font-weight:bold; }
+        .empty { text-align:center; padding:80px 0; color:#999; }
+        .empty .icon { font-size:60px; margin-bottom:16px; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<div class="search-bar">
+    <form action="/search" method="get" style="display:flex; flex:1; max-width:520px;">
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="搜索商品名称...">
+        <button type="submit">🔍 搜索</button>
+    </form>
+</div>
+
+<div class="container">
+    <div class="result-info">
+        <span th:if="${keyword != null and keyword != ''}">
+            搜索 "<strong th:text="${keyword}"></strong>" 找到
+        </span>
+        <strong th:text="${#lists.size(products)}"></strong> 件商品
+    </div>
+
+    <div th:if="${#lists.isEmpty(products)}" class="empty">
+        <div class="icon">🔍</div>
+        <p>没有找到相关商品，换个关键词试试？</p>
+        <a href="/" style="display:inline-block;margin-top:20px;padding:10px 24px;background:#3498db;color:white;border-radius:6px;text-decoration:none;">返回首页</a>
+    </div>
+
+    <div class="product-grid" th:if="${!#lists.isEmpty(products)}">
+        <a th:each="p : ${products}"
+           th:href="@{/product/{id}(id=${p.productId})}"
+           class="product-card"
+           th:with="coverJson=${p.coverImages},
+                    firstCover=${coverJson != null and #strings.length(coverJson) > 2
+                                 ? #strings.substringBefore(#strings.substringAfter(coverJson,'&quot;'),'&quot;')
+                                 : '/images/default-product.png'}">
+            <img th:src="${firstCover}" th:alt="${p.productName}" class="product-img">
+            <div class="product-info">
+                <div class="product-name" th:text="${p.productName}"></div>
+                <div class="product-price">¥<span th:text="${#numbers.formatDecimal(p.price,1,2)}"></span></div>
+            </div>
+        </a>
+    </div>
+</div>
+</body>
+</html>

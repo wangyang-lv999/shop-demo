@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>订单详情 - 在线商城</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+        body { background:#f5f6fa; }
+        .container { max-width:700px; margin:30px auto; padding:0 20px; }
+        .msg { padding:12px 16px; border-radius:6px; margin-bottom:20px; font-size:15px; }
+        .msg-success { background:#f0f9f0; color:#27ae60; border:1px solid #b2dfdb; }
+        .msg-error   { background:#fef0f0; color:#e74c3c; border:1px solid #ffcdd2; }
+        .order-box { background:white; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.08); overflow:hidden; }
+        .order-header { background:linear-gradient(135deg,#3498db,#2ecc71); padding:20px 24px; color:white; }
+        .order-header h3 { font-size:18px; margin-bottom:4px; }
+        .order-header p { font-size:13px; opacity:.85; }
+        .info-section { padding:24px; border-bottom:1px solid #f0f0f0; }
+        .section-title { font-size:15px; font-weight:bold; color:#2c3e50; margin-bottom:16px; }
+        .info-row { display:flex; margin-bottom:10px; font-size:14px; }
+        .info-label { color:#999; width:100px; flex-shrink:0; }
+        .status-tag { display:inline-block; padding:4px 12px; border-radius:20px; font-size:14px; }
+        .status-0 { background:#fff3cd; color:#856404; }
+        .status-1 { background:#d4edda; color:#155724; }
+        .status-2 { background:#e2e3e5; color:#6c757d; }
+        .total-row { display:flex; justify-content:flex-end; padding:16px 24px; font-size:18px; color:#2c3e50; border-top:2px solid #f0f0f0; }
+        .total-row strong { color:#e74c3c; font-size:24px; margin-left:8px; }
+        .action-bar { padding:20px 24px; display:flex; gap:12px; justify-content:flex-end; align-items:center; }
+        .btn-back   { display:inline-block; padding:10px 24px; border-radius:6px; background:#f8f9fa; color:#555; border:1px solid #ddd; text-decoration:none; font-size:14px; }
+        .btn-pay    { padding:10px 24px; background:#e74c3c; color:white; border:none; border-radius:6px; cursor:pointer; font-size:14px; font-weight:bold; }
+        .btn-cancel { padding:10px 24px; background:white; color:#e74c3c; border:1px solid #e74c3c; border-radius:6px; cursor:pointer; font-size:14px; }
+        .balance-tip { font-size:13px; color:#999; margin-top:6px; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<div class="container" th:with="loginUser=${session.loginUser}">
+    <div class="msg msg-success" th:if="${success}" th:text="${success}"></div>
+    <div class="msg msg-error"   th:if="${error}"   th:text="${error}"></div>
+
+    <div class="order-box">
+        <div class="order-header">
+            <h3>📦 订单详情</h3>
+            <p>下单时间：<span th:text="${order.createTime != null ? #temporals.format(order.createTime,'yyyy-MM-dd HH:mm:ss') : '-'}"></span></p>
+        </div>
+
+        <div class="info-section">
+            <div class="section-title">订单信息</div>
+            <div class="info-row">
+                <span class="info-label">订单编号</span>
+                <span th:text="${order.orderNo}"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">订单状态</span>
+                <span th:class="'status-tag status-' + ${order.status}">
+                    <span th:switch="${order.status}">
+                        <span th:case="0">⏳ 待付款</span>
+                        <span th:case="1">✅ 已付款</span>
+                        <span th:case="2">❌ 已取消</span>
+                    </span>
+                </span>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <div class="section-title">商品信息</div>
+            <div class="info-row">
+                <span class="info-label">商品名称</span>
+                <span th:text="${order.productName}"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">单价</span>
+                <span>¥<span th:text="${#numbers.formatDecimal(order.price,1,2)}"></span></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">购买数量</span>
+                <span th:text="${order.quantity} + ' 件'"></span>
+            </div>
+        </div>
+
+        <div class="total-row">
+            订单总价：
+            <strong>¥<span th:text="${#numbers.formatDecimal(order.totalPrice,1,2)}"></span></strong>
+        </div>
+
+        <div class="action-bar">
+            <!-- 待付款时显示支付和取消按钮 -->
+            <div th:if="${order.status == 0}" style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                <div style="display:flex; gap:10px;">
+                    <a href="/order/list" class="btn-back">← 返回订单列表</a>
+                    <form th:action="@{/order/pay/{id}(id=${order.orderId})}" method="post">
+                        <button type="submit" class="btn-pay"
+                                th:data-amount="${#numbers.formatDecimal(order.totalPrice,1,2)}"
+                                onclick="return confirm('确认使用余额支付 ¥' + this.dataset.amount + '？')">
+                            💳 余额支付
+                        </button>
+                    </form>
+                    <form th:action="@{/order/cancel/{id}(id=${order.orderId})}" method="post">
+                        <button class="btn-cancel" onclick="return confirm('确定要取消该订单吗？')">取消订单</button>
+                    </form>
+                </div>
+                <!-- 显示当前余额，让用户知道是否够付 -->
+                <div class="balance-tip" th:if="${loginUser != null}">
+                    当前余额：¥<span th:text="${#numbers.formatDecimal(loginUser.balance != null ? loginUser.balance : 0,1,2)}"></span>
+                </div>
+            </div>
+            <!-- 非待付款状态只显示返回按钮 -->
+            <a th:if="${order.status != 0}" href="/order/list" class="btn-back">← 返回订单列表</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

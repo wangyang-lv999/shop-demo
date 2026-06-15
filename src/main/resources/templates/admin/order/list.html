@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>订单管理</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+        body { background:#f5f6fa; }
+        .sidebar { width:220px; background:#2c3e50; min-height:100vh; position:fixed; top:0; left:0; }
+        .sidebar .logo { padding:24px 20px; color:white; font-size:18px; font-weight:bold; border-bottom:1px solid rgba(255,255,255,.1); }
+        .sidebar nav a { display:block; padding:14px 20px; color:rgba(255,255,255,.8); text-decoration:none; font-size:14px; border-left:3px solid transparent; }
+        .sidebar nav a:hover, .sidebar nav a.active { background:rgba(255,255,255,.1); color:white; border-left-color:#3498db; }
+        .main { margin-left:220px; padding:24px; }
+        .topbar { background:white; padding:16px 24px; margin:-24px -24px 24px -24px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+        .topbar a { color:#e74c3c; font-size:14px; text-decoration:none; }
+        table { width:100%; background:white; border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); border-collapse:collapse; }
+        th { background:#f8f9fa; padding:12px 16px; text-align:left; font-size:13px; color:#666; }
+        td { padding:12px 16px; border-top:1px solid #f0f0f0; font-size:14px; }
+        .tag { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; }
+        .tag-0 { background:#fff3cd; color:#856404; }
+        .tag-1 { background:#d4edda; color:#155724; }
+        .tag-2 { background:#e2e3e5; color:#6c757d; }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="logo">🛒 Shop 后台</div>
+    <nav>
+        <a href="/admin/">📊 控制台</a>
+        <a href="/admin/user/list">👥 用户管理</a>
+        <a href="/admin/product/list">📦 商品管理</a>
+        <a href="/admin/order/list" class="active">🧾 订单管理</a>
+    </nav>
+</div>
+<div class="main">
+    <div class="topbar">
+        <span>订单管理</span>
+        <a href="/admin/logout">退出</a>
+    </div>
+    <table>
+        <thead>
+        <tr><th>订单号</th><th>用户ID</th><th>商品名称</th><th>单价</th><th>数量</th><th>总价</th><th>状态</th><th>下单时间</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="o : ${orders}">
+            <td th:text="${o.orderNo}" style="font-size:12px;"></td>
+            <td th:text="${o.userId}"></td>
+            <td th:text="${o.productName}"></td>
+            <td>¥<span th:text="${#numbers.formatDecimal(o.price,1,2)}"></span></td>
+            <td th:text="${o.quantity}"></td>
+            <td>¥<span th:text="${#numbers.formatDecimal(o.totalPrice,1,2)}"></span></td>
+            <td>
+                    <span th:class="'tag tag-' + ${o.status}">
+                        <span th:switch="${o.status}">
+                            <span th:case="0">待付款</span>
+                            <span th:case="1">已付款</span>
+                            <span th:case="2">已取消</span>
+                        </span>
+                    </span>
+            </td>
+            <td th:text="${#temporals.format(o.createTime,'yyyy-MM-dd HH:mm')}"></td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

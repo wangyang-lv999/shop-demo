@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>购物车 - 在线商城</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+        body { background:#f5f6fa; }
+        .container { max-width:900px; margin:30px auto; padding:0 20px; }
+        h2 { font-size:22px; color:#2c3e50; margin-bottom:20px; padding-bottom:10px; border-bottom:3px solid #3498db; }
+        .cart-table { width:100%; background:white; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.06); overflow:hidden; }
+        .cart-header { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 100px; background:#f8f9fa; padding:14px 20px; font-weight:bold; color:#666; font-size:14px; }
+        .cart-row { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 100px; padding:16px 20px; border-top:1px solid #f0f0f0; align-items:center; }
+        .cart-row:hover { background:#fafcff; }
+        .product-cell { display:flex; align-items:center; gap:12px; }
+        .product-cell img { width:60px; height:60px; object-fit:cover; border-radius:6px; }
+        .price-cell, .subtotal-cell { color:#e74c3c; font-weight:bold; font-size:16px; }
+        .qty-control { display:flex; align-items:center; gap:6px; }
+        .qty-btn { width:28px; height:28px; border:1px solid #ddd; background:white; cursor:pointer; border-radius:4px; font-size:16px; }
+        .qty-btn:hover { background:#3498db; color:white; border-color:#3498db; }
+        .qty-num { width:36px; text-align:center; font-weight:bold; }
+        .btn-delete { background:none; border:none; color:#e74c3c; cursor:pointer; font-size:13px; padding:4px 8px; border-radius:4px; }
+        .btn-delete:hover { background:#fef0f0; }
+        .btn-settle { background:#e74c3c; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-size:12px; margin-top:4px; }
+        .empty-cart { text-align:center; padding:80px 0; color:#999; }
+        .empty-cart .icon { font-size:60px; margin-bottom:16px; }
+        .checkout-bar { background:white; border-radius:10px; padding:20px 30px; margin-top:16px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+        .total-price { font-size:18px; color:#2c3e50; }
+        .total-price strong { color:#e74c3c; font-size:26px; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<div class="container">
+    <h2>🛒 我的购物车</h2>
+    <div id="cartContent">
+        <div class="empty-cart"><div class="icon">🛒</div><p>加载中...</p></div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', loadCart);
+
+    function loadCart() {
+        fetch('/api/cart/list').then(r => r.json()).then(result => {
+            if (result.code !== 200) { showEmpty('加载失败：' + result.msg); return; }
+            if (result.data.length === 0) { showEmpty('购物车是空的，快去挑选商品吧！'); return; }
+            renderCart(result.data);
+        });
+    }
+
+    function renderCart(items) {
+        let total = 0;
+        items.forEach(item => total += parseFloat(item.subtotal));
+
+        let html = '<div class="cart-table">';
+        html += '<div class="cart-header"><span>商品</span><span>单价</span><span>数量</span><span>小计</span><span>操作</span></div>';
+
+        items.forEach(item => {
+            html += '<div class="cart-row">' +
+                '<div class="product-cell">' +
+                '  <img src="' + (item.cover || '/images/default-product.png') + '">' +
+                '  <a href="/product/' + item.productId + '" style="color:#333;text-decoration:none;">' + item.productName + '</a>' +
+                '</div>' +
+                '<div class="price-cell">¥' + parseFloat(item.price).toFixed(2) + '</div>' +
+                '<div class="qty-control">' +
+                '  <button class="qty-btn" onclick="changeQty(' + item.cartId + ',' + (item.quantity - 1) + ')">－</button>' +
+                '  <span class="qty-num">' + item.quantity + '</span>' +
+                '  <button class="qty-btn" onclick="changeQty(' + item.cartId + ',' + (item.quantity + 1) + ')">＋</button>' +
+                '</div>' +
+                '<div class="subtotal-cell">¥' + parseFloat(item.subtotal).toFixed(2) + '</div>' +
+                '<div>' +
+                '  <button class="btn-delete" onclick="removeItem(' + item.cartId + ')">删除</button>' +
+                '  <form action="/order/create" method="post">' +
+                '    <input type="hidden" name="cartId" value="' + item.cartId + '">' +
+                '    <button type="submit" class="btn-settle">结算</button>' +
+                '  </form>' +
+                '</div></div>';
+        });
+        html += '</div>';
+        html += '<div class="checkout-bar"><div class="total-price">合计：<strong>¥' + total.toFixed(2) + '</strong></div>' +
+            '<a href="/" style="color:#3498db;font-size:14px;">← 继续购物</a></div>';
+
+        document.getElementById('cartContent').innerHTML = html;
+    }
+
+    function showEmpty(msg) {
+        document.getElementById('cartContent').innerHTML =
+            '<div class="empty-cart"><div class="icon">🛒</div><p>' + msg + '</p>' +
+            '<a href="/" style="display:inline-block;margin-top:20px;padding:10px 24px;background:#3498db;color:white;border-radius:6px;text-decoration:none;">去购物</a></div>';
+    }
+
+    function changeQty(cartId, newQty) {
+        fetch('/api/cart/update', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cartId, quantity: newQty })
+        }).then(r => r.json()).then(result => {
+            if (result.code === 200) { loadCart(); if (typeof loadCartCount === 'function') loadCartCount(); }
+            else alert(result.msg);
+        });
+    }
+
+    function removeItem(cartId) {
+        if (!confirm('确定删除这件商品？')) return;
+        fetch('/api/cart/remove', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cartId })
+        }).then(r => r.json()).then(result => {
+            if (result.code === 200) { loadCart(); if (typeof loadCartCount === 'function') loadCartCount(); }
+            else alert(result.msg);
+        });
+    }
+</script>
+</body>
+</html>

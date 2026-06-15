@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑商品</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+        body { background:#f5f6fa; }
+        .sidebar { width:220px; background:#2c3e50; min-height:100vh; position:fixed; top:0; left:0; }
+        .sidebar .logo { padding:24px 20px; color:white; font-size:18px; font-weight:bold; border-bottom:1px solid rgba(255,255,255,.1); }
+        .sidebar nav a { display:block; padding:14px 20px; color:rgba(255,255,255,.8); text-decoration:none; font-size:14px; border-left:3px solid transparent; }
+        .sidebar nav a:hover, .sidebar nav a.active { background:rgba(255,255,255,.1); color:white; border-left-color:#3498db; }
+        .main { margin-left:220px; padding:24px; }
+        .topbar { background:white; padding:16px 24px; margin:-24px -24px 24px -24px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+        .topbar a { color:#e74c3c; font-size:14px; text-decoration:none; }
+        .form-box { background:white; border-radius:10px; padding:30px; max-width:600px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+        .form-item { margin-bottom:18px; }
+        .form-item label { display:block; margin-bottom:7px; font-weight:bold; color:#555; font-size:14px; }
+        .form-item input[type=text], .form-item input[type=number],
+        .form-item textarea { width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px; outline:none; }
+        .form-item textarea { height:100px; resize:vertical; }
+        .form-item input:focus, .form-item textarea:focus { border-color:#3498db; }
+        .current-cover { width:100px; height:100px; object-fit:cover; border-radius:8px;
+            border:2px solid #ddd; margin-bottom:10px; display:block; }
+        .cover-preview { width:100px; height:100px; object-fit:cover; border-radius:8px;
+            border:2px solid #3498db; margin-top:10px; display:none; }
+        .btn-save { padding:12px 32px; background:#3498db; color:white; border:none; border-radius:6px; cursor:pointer; font-size:15px; }
+        .btn-back { padding:12px 20px; background:#f8f9fa; color:#555; border:1px solid #ddd; border-radius:6px; text-decoration:none; font-size:15px; }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="logo">🛒 Shop 后台</div>
+    <nav>
+        <a href="/admin/">📊 控制台</a>
+        <a href="/admin/user/list">👥 用户管理</a>
+        <a href="/admin/product/list" class="active">📦 商品管理</a>
+        <a href="/admin/order/list">🧾 订单管理</a>
+    </nav>
+</div>
+<div class="main">
+    <div class="topbar">
+        <span>编辑商品</span>
+        <a href="/admin/logout">退出</a>
+    </div>
+    <div class="form-box">
+        <form th:action="@{/admin/product/edit/{id}(id=${product.productId})}"
+              method="post" enctype="multipart/form-data" th:object="${product}">
+
+            <div class="form-item">
+                <label>商品名称 <span style="color:red">*</span></label>
+                <input type="text" th:field="*{productName}" required>
+            </div>
+            <div class="form-item">
+                <label>价格（元）<span style="color:red">*</span></label>
+                <input type="number" th:field="*{price}" step="0.01" min="0" required>
+            </div>
+            <div class="form-item">
+                <label>库存 <span style="color:red">*</span></label>
+                <input type="number" th:field="*{stock}" min="0" required>
+            </div>
+            <div class="form-item">
+                <label>商品简介</label>
+                <textarea th:field="*{description}"></textarea>
+            </div>
+            <div class="form-item">
+                <label>封面图片</label>
+                <!-- 显示当前封面（从 coverImages JSON 取第一张） -->
+                <div th:if="${product.coverImages != null and #strings.length(product.coverImages) > 2}"
+                     th:with="cur=${#strings.substringBefore(#strings.substringAfter(product.coverImages,'"'),'"')}">
+                <p style="font-size:13px; color:#999; margin-bottom:6px;">当前封面：</p>
+                <img th:src="${cur}" class="current-cover" alt="当前封面">
+            </div>
+            <p style="font-size:13px; color:#999; margin-bottom:6px;">重新上传（不上传则保留原图）：</p>
+            <input type="file" name="coverFile" accept="image/*" onchange="previewCover(this)">
+            <img id="coverPreview" class="cover-preview" alt="新封面预览">
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top:8px;">
+        <button type="submit" class="btn-save">保存修改</button>
+        <a href="/admin/product/list" class="btn-back">取消</a>
+    </div>
+    </form>
+</div>
+</div>
+<script>
+    function previewCover(input) {
+        const preview = document.getElementById('coverPreview');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+</body>
+</html>
