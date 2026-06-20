@@ -12,7 +12,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.ylh.shop</groupId>
+    <groupId>com.wy.shop</groupId>
     <artifactId>shop-demo</artifactId>
     <version>1.0.0</version>
     <name>Shop Demo</name>
